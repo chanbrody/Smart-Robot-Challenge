@@ -4,6 +4,40 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <windows.h>
+
+void printMazeColored(int maze[13][13]) {
+    // Enable ANSI support for older Windows 10 versions
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD dwMode = 0;
+    GetConsoleMode(hOut, &dwMode);
+    SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+
+    printf("\n");
+    for (int i = 0; i < 13; i++) {
+        for (int j = 0; j < 13; j++) {
+            if (maze[i][j] == -1) {
+                // wall = grey
+                printf("\x1b[48;5;240m  \x1b[0m");
+            } else if (maze[i][j] == 67) {
+                // Path  = green
+                printf("\x1b[48;5;46m  \x1b[0m");
+            } else if (maze[i][j] == 1 || maze[i][j] == -2) {
+                // start or end = red
+                printf("\x1b[48;5;196m  \x1b[0m");
+            } else if (maze[i][j] == 0) {
+                // random path = white
+                printf("\x1b[48;5;255m  \x1b[0m");
+            } else {
+                // path explored
+                printf("\x1b[48;5;117m  \x1b[0m");
+            }
+        }
+        printf("\n");
+    }
+    printf("\n");
+}
+
 void printMaze(int maze[13][13]) {
     printf("\n");
     for (int i = 0; i < 13; i++) {
@@ -20,6 +54,7 @@ void printMaze(int maze[13][13]) {
     }
     printf("\n");
 }
+
 
 
 void fillMaze(int maze[13][13]) {
@@ -40,16 +75,142 @@ void fillMaze(int maze[13][13]) {
 }
 
 
-void solve(int maze[13][13]) {
+void solveMaze(int maze[13][13]) {
+    /*
+     *Solves the maze. Set the start of the path as 1. The end as -2. the blocked spots as -1 and the rest as 0;
+     */
+    int end = 0;
+    int found = 0;
+    for(int i = 1; i < 13*13; i++) {
+        for (int y = 0; y < 13; y++) {
+            for (int x = 0; x < 13; x++) {
+                if (maze[y][x] == i) {
+                    if(x>0){
+                        if(maze[y][x-1] == -2){
+                            found = 1;
+                        }
+                        if(maze[y][x-1] == 0){
+                            maze[y][x-1] = i+1;
+                        }
+                    }
+                    if(x<12){
+                        if(maze[y][x+1] == -2){
+                            found = 1;
+                        }
+                        if(maze[y][x+1] == 0){
+                            maze[y][x+1] = i+1;
+                        }
+                    }
+                    if(y>0){
+                        if(maze[y-1][x] == -2){
+                            found = 1;
+                        }
+                        if(maze[y-1][x] == 0){
+                            maze[y-1][x] = i+1;
+                        }
+                    }
+                    if(y<12){
+                        if(maze[y+1][x] == -2){
+                            found = 1;
+                        }
+                        if(maze[y+1][x] == 0){
+                            maze[y+1][x] = i+1;
+                        }
+                    }
+                    if(found == 1){
+                        end = i;
+                    }
+                }
+            }
+        }
+        if(found) break;
+    }
+
+
+    //turn the path into 67
+    int solved = 0;
+    //turn the shortest path into 67s
+    for (int y = 0; y < 13; y++) {
+        for (int x = 0; x < 13; x++) {
+            if (maze[y][x] == -2 && !solved) {
+
+                int last = -1;
+                int curx = x;
+                int cury = y;
+
+                if(curx==0){
+                    last = maze[y][x+1];
+                    maze[y][x+1] = 67;
+                    curx += 1;
+
+                }else if(curx==12){
+                    last = maze[y][x-1];
+                    maze[y][x-1] = 67;
+                    curx -= 1;
+
+                }else if(y==0){
+                    last = maze[y+1][x];
+                    maze[y+1][x] = 67;
+                    cury += 1;
+                }else if(y==12){
+                    last = maze[y-1][x];
+                    maze[y-1][x] = 67;
+                    cury -= 1;
+                }
+
+
+                while(!solved) {
+
+                    if(maze[cury-1][curx] == last-1){
+                        last = maze[cury-1][curx];
+                        maze[cury-1][curx] = 67;
+                        cury -= 1;
+                    }else if(maze[cury+1][curx] == last-1){
+                        last = maze[cury+1][curx];
+                        maze[cury+1][curx] = 67;
+                        cury += 1;
+                    }else if(maze[cury][curx-1] == last-1){
+                        last = maze[cury][curx-1];
+                        maze[cury][curx-1] = 67;
+                        curx -= 1;
+                    }else if(maze[cury][curx+1] == last-1){
+                        last = maze[cury][curx+1];
+                        maze[cury][curx+1] = 67;
+                        curx += 1;
+                    }
+                    if(last == 2) {
+                        solved = 1;
+                    }
+                }
+                if(solved) break;
+            }
+            if(solved) break;
+        }
+        if(solved) break;
+
+
+    }
+
 
 }
 
+void addBlockades(int maze[13][13]) {
+    //maze[6][10] = -1;
+}
 
 int main() {
+    //access maze as maze[y][x]
     int maze[13][13] = {0};
     memset(maze, -1, sizeof(maze));
     fillMaze(maze);
+    maze[4][12] = 1;
+    maze[8][12] = -2;
+    printMazeColored(maze);
+    addBlockades(maze);
+    printMazeColored(maze);
 
-    printMaze(maze);
+    solveMaze(maze);
+    printMazeColored(maze);
+
     return 0;
 }
