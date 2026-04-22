@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+<<<<<<< Updated upstream
 int main() {
     // Variables
     int a = 10, b = 3;
@@ -23,3 +24,11 @@ int main() {
 
     return 0;
 }
+=======
+
+
+
+
+
+
+>>>>>>> Stashed changes
