@@ -81,7 +81,7 @@ void fillMaze(int maze[13][13]) {
 unsigned __stdcall printerThread(int matrix[13][13]) {
     while (1) {
         while (printThreatNum != 2) {
-            printf("waiting with printing until matrix is unlocked or ready\n");
+            //printf("waiting with printing until matrix is unlocked or ready\n");
         }
         printMazeColored(matrix);
         printThreatNum = 0;
@@ -153,66 +153,82 @@ void solveMaze(int maze[13][13], int* isLocked) {
                 int curx = x;
                 int cury = y;
 
-                if(curx==0){
-                    last = maze[y][x+1];
-                    maze[y][x+1] = 67;
-                    curx += 1;
-
-                }else if(curx==12){
-                    last = maze[y][x-1];
-                    maze[y][x-1] = 67;
+                // Find the adjacent cell that holds the final step count (end)
+                if (curx > 0 && maze[cury][curx - 1] == end) {
+                    last = end;
+                    maze[cury][curx - 1] = 67;
                     curx -= 1;
-
-                }else if(y==0){
-                    last = maze[y+1][x];
-                    maze[y+1][x] = 67;
-                    cury += 1;
-                }else if(y==12){
-                    last = maze[y-1][x];
-                    maze[y-1][x] = 67;
+                } else if (curx < 12 && maze[cury][curx + 1] == end) {
+                    last = end;
+                    maze[cury][curx + 1] = 67;
+                    curx += 1;
+                } else if (cury > 0 && maze[cury - 1][curx] == end) {
+                    last = end;
+                    maze[cury - 1][curx] = 67;
                     cury -= 1;
+                } else if (cury < 12 && maze[cury + 1][curx] == end) {
+                    last = end;
+                    maze[cury + 1][curx] = 67;
+                    cury += 1;
                 }
 
 
                 while(!solved) {
-
-                    if(maze[cury-1][curx] == last-1){
+                    if(cury > 0 && maze[cury-1][curx] == last-1){
                         last = maze[cury-1][curx];
                         maze[cury-1][curx] = 67;
                         cury -= 1;
-                    }else if(maze[cury+1][curx] == last-1){
+                    }else if(cury < 12 && maze[cury+1][curx] == last-1){
                         last = maze[cury+1][curx];
                         maze[cury+1][curx] = 67;
                         cury += 1;
-                    }else if(maze[cury][curx-1] == last-1){
+                    }else if(curx > 0 && maze[cury][curx-1] == last-1){
                         last = maze[cury][curx-1];
                         maze[cury][curx-1] = 67;
                         curx -= 1;
-                    }else if(maze[cury][curx+1] == last-1){
+                    }else if(curx < 12 && maze[cury][curx+1] == last-1){
                         last = maze[cury][curx+1];
                         maze[cury][curx+1] = 67;
                         curx += 1;
                     }
+
                     if(last == 2) {
                         solved = 1;
                     }
                 }
-                if(solved) break;
             }
             if(solved) break;
         }
         if(solved) break;
-
-
     }
+
 
     *isLocked = 2;
 }
 
+
+
+
 void addBlockades(int maze[13][13]) {
-    //maze[6][10] = -1;
+
+}
+void setGoal(int* maze, int x, int y) {
+    for (int i = 0; i < 13*13; i++) {
+        if (*(maze + i) == -2) {
+            *(maze+i) = 0;
+        }
+    }
+    (maze + y*13)[x] = -2;
 }
 
+void setCarLocation(int* maze, int x, int y) {
+    for (int i = 0; i < 13*13; i++) {
+        if (*(maze + i) == 1) {
+            *(maze+i) = 0;
+        }
+    }
+    (maze + y*13)[x] = 1;
+}
 int main() {
 
     printThreatNum = 0;
@@ -220,7 +236,9 @@ int main() {
     unsigned threadID;
     LARGE_INTEGER frequency;
     LARGE_INTEGER start, end;
-
+    int carX=2, carY= 2;
+    int carDirection = 0; // 0 is up. 1 is right. 2 is down. 3 is left
+    int carNextDirection = 0;
 
     // Get the ticks per second of the system timer
     QueryPerformanceFrequency(&frequency);
@@ -229,6 +247,8 @@ int main() {
     int running = 1;
     int mazeUpdated = 1;
     int maze[13][13] = {0};
+    memset(maze, -1, sizeof(maze));
+    fillMaze(maze);
     hThread = (HANDLE) _beginthreadex(NULL, 0, &printerThread, maze, 0, &threadID);
     while (running) {
         if (!mazeUpdated) {
@@ -236,10 +256,11 @@ int main() {
         }
         QueryPerformanceCounter(&start);
         mazeUpdated = 0;
-        memset(maze, -1, sizeof(maze));
-        fillMaze(maze);
-        maze[4][12] = 1;
-        maze[8][0] = -2;
+
+
+
+        setGoal(maze[0], 9, 10);
+        setCarLocation(maze[0], carX, carY);
 
 
 
