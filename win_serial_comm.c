@@ -161,3 +161,33 @@ int SendFrequencyWin(HANDLE hSerial, int freq){
 
     return 0;
 }
+
+HANDLE gSerial = INVALID_HANDLE_VALUE;
+static char receivedByte = 0;
+static int byteAvailable = 0;
+
+void commInit(const char* portName) {
+    gSerial = openPortWin(portName);
+}
+
+void commClose() {
+    closePortWin(gSerial);
+}
+
+void sendByte(char byte) {
+    writeByteWin(gSerial, byte);
+}
+
+int hasUpdate() {
+    char temp;
+    if (readByteWin(gSerial, &temp) == 0) {
+        receivedByte = temp;
+        byteAvailable = 1;
+    }
+    return byteAvailable;
+}
+
+char getByte() {
+    byteAvailable = 0;  // reset flag after reading
+    return receivedByte;
+}

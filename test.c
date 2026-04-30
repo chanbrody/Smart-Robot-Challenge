@@ -49,8 +49,8 @@ void testXBEE()
 
         for (int i = 0; byteBuffer[i] != '\0'; i++) {
 #ifdef _WIN32
-            writeByteWin(hSerial, byteBuffer[i]);
-            readByteWin(hSerial, &byteBuffer[i]);
+            writeByteWin(hserial, byteBuffer[i]);
+            readByteWin(hserial, &byteBuffer[i]);
 #else
             writeByteMac(fd, byteBuffer[i]);
             readByteMac(fd, &byteBuffer[i]);
@@ -96,8 +96,19 @@ void testINV()
 }
 
 int main(){
-    testXBEE();
-    testINV();
+    //testXBEE();
+    //testINV();
+
+    commInit("COM3");          // open once
+    char a = 0x00;
+    sendByte(a);             // send
+
+    /*if (hasUpdate()) {         // check for incoming
+        char b = getByte();
+        printf("Got: %c\n", b);
+    }*/
+
+    commClose();               // close when done
+
     return 0;
 }
-

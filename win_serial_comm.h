@@ -36,3 +36,19 @@ int SendAndReceive(const char* portName, char cmd);
 int SendFrequencyWin(HANDLE hSerial, int freq);
 
 #endif /* WIN_SERIAL_COMM_H */
+
+/* Global handle - opened once in main */
+extern HANDLE gSerial;
+
+/* Open the connection once at startup */
+void commInit(const char* portName);
+void commClose();
+
+/* Send one byte */
+void sendByte(char byte);
+
+/* Check if a new byte arrived (returns 1 or 0) */
+int hasUpdate();
+
+/* Get the received byte */
+char getByte();
