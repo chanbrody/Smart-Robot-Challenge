@@ -27,7 +27,7 @@ int writeByteWin(HANDLE hSerial, char byte);
 int readByteWin(HANDLE hSerial, char *byte);
 
 /* Close serial port (Windows) */
-void closePortWin(HANDLE hSerial)
+void closePortWin(HANDLE hSerial);
 
 /* Send command and receive response */
 int SendAndReceive(const char* portName, char cmd);
