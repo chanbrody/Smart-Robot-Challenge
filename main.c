@@ -81,7 +81,7 @@ void fillMaze(int maze[13][13]) {
 unsigned __stdcall printerThread(int matrix[13][13]) {
     while (1) {
         while (printThreatNum != 2) {
-            printf("waiting with printing until matrix is unlocked\n");
+            printf("waiting with printing until matrix is unlocked or ready\n");
         }
         printMazeColored(matrix);
         printThreatNum = 0;
@@ -227,10 +227,15 @@ int main() {
 
     //access maze as maze[y][x]
     int running = 1;
+    int mazeUpdated = 1;
     int maze[13][13] = {0};
     hThread = (HANDLE) _beginthreadex(NULL, 0, &printerThread, maze, 0, &threadID);
     while (running) {
+        if (!mazeUpdated) {
+            continue;
+        }
         QueryPerformanceCounter(&start);
+        mazeUpdated = 0;
         memset(maze, -1, sizeof(maze));
         fillMaze(maze);
         maze[4][12] = 1;
