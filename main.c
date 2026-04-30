@@ -3,9 +3,12 @@
 //
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
+#include <process.h>
 
 #include <windows.h>
 
+int printThreatNum;
 void printMazeColored(int maze[13][13]) {
     // Enable ANSI support for older Windows 10 versions
     HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -74,11 +77,23 @@ void fillMaze(int maze[13][13]) {
     }
 }
 
+//async printing due to it taking 200ms per matrix print compared to 0.01ms per solve
+unsigned __stdcall printerThread(int matrix[13][13]) {
+    while (1) {
+        while (printThreatNum != 2) {
+            printf("waiting with printing until matrix is unlocked\n");
+        }
+        printMazeColored(matrix);
+        printThreatNum = 0;
+    }
 
-void solveMaze(int maze[13][13]) {
+}
+
+void solveMaze(int maze[13][13], int* isLocked) {
     /*
      *Solves the maze. Set the start of the path as 1. The end as -2. the blocked spots as -1 and the rest as 0;
      */
+    *isLocked = 1;
     int end = 0;
     int found = 0;
     for(int i = 1; i < 13*13; i++) {
@@ -191,7 +206,7 @@ void solveMaze(int maze[13][13]) {
 
     }
 
-
+    *isLocked = 2;
 }
 
 void addBlockades(int maze[13][13]) {
@@ -199,18 +214,44 @@ void addBlockades(int maze[13][13]) {
 }
 
 int main() {
-    //access maze as maze[y][x]
-    int maze[13][13] = {0};
-    memset(maze, -1, sizeof(maze));
-    fillMaze(maze);
-    maze[4][12] = 1;
-    maze[8][12] = -2;
-    printMazeColored(maze);
-    addBlockades(maze);
-    printMazeColored(maze);
 
-    solveMaze(maze);
-    printMazeColored(maze);
+    printThreatNum = 0;
+    HANDLE hThread;
+    unsigned threadID;
+    LARGE_INTEGER frequency;
+    LARGE_INTEGER start, end;
+
+
+    // Get the ticks per second of the system timer
+    QueryPerformanceFrequency(&frequency);
+
+    //access maze as maze[y][x]
+    int running = 1;
+    int maze[13][13] = {0};
+    hThread = (HANDLE) _beginthreadex(NULL, 0, &printerThread, maze, 0, &threadID);
+    while (running) {
+        QueryPerformanceCounter(&start);
+        memset(maze, -1, sizeof(maze));
+        fillMaze(maze);
+        maze[4][12] = 1;
+        maze[8][0] = -2;
+
+
+
+
+        addBlockades(maze);
+
+
+
+        solveMaze(maze, &printThreatNum);
+
+
+        QueryPerformanceCounter(&end);
+        double interval = (double) (end.QuadPart - start.QuadPart) / frequency.QuadPart;
+        printf("Time to solve maze: %f seconds (%f ms)\n", interval, interval * 1000.0);
+
+    }
+
 
     return 0;
 }
